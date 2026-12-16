@@ -1,5 +1,7 @@
 # Agent HQ
 
+For reusable project/thread context, see the [operating guide and response templates](docs/Property_HQ_Bot_Operating_Guide.md) or save the [plain-text copy](docs/Property_HQ_Bot_Operating_Guide.txt). It includes the tested workflow, message templates, reminder rules and the documented completion-policy difference.
+
 Maintenance coordination agent for Property HQ and First Call Maintenance. **Twilio is the active phone integration.** The coordinator-enabled SMS path uses AI interpretation, controlled actions and persistent Supabase memory.
 
 The agent entry point is `src/agent/runtime.js`. Its versioned instructions and strict model action contract live beside it in `src/agent/`. See [the current architecture](docs/ARCHITECTURE.md) and [conversation guide](docs/AGENT_HQ.md) for the active workflow. The provider and legacy fallback details below describe the original channel integrations.
