@@ -1,6 +1,6 @@
 # Property HQ Bot — Operating Guide and Conversation Template
 
-**Version 1.0 · Based on the test runs and workflow release through November 17, 2026.**
+**Version 1.1 · Updated December 16, 2026 after a simulated conversation review.**
 
 Purpose: reusable project context for Property HQ, another development thread, or a bot configuration review. It describes the intended responses and the workflow checks behind them. Examples are fictional templates, not messages to send or jobs to reopen.
 
@@ -12,7 +12,7 @@ Use short, warm, natural messages. Ask one necessary question at a time. Retriev
 
 Ordinary repairs wait for a usable access plan before their initial maintenance dispatch. Clear unattended-entry permission allows scheduling with maintenance. Refused unattended entry goes to management to coordinate an attended visit; a confirmed attended appointment does not grant unattended entry. Emergencies use the existing immediate safety/escalation flow.
 
-Maintenance receives a concise work order: tenant, property/unit, repair summary, entry permission/access instructions and three earliest real calendar openings when available. Management receives relevant conversational context and approval questions. Optional additions, installations and property-policy decisions require management review. An authorized manager's `SEND:` message is relayed verbatim. Inspection approval and work approval are separate.
+Maintenance receives a concise work order with the repair and access instructions. For ordinary scheduling, offer up to three valid calendar options for staff to select. For urgent or emergency cases, ask maintenance for their earliest arrival directly. Management receives relevant conversational context and approval questions. Optional additions, installations and property-policy decisions require management review. An authorized manager's `SEND:` message is relayed verbatim. Inspection approval and work approval are separate.
 
 Keep dated, author-labelled internal notes and show whose response is needed next. Default stalled-response reminders are 24 hours apart, during configured working days/hours, with at most two for the same pending action. The interval is adjustable; requests can pause reminders. Questions, thanks and private notes must not postpone a genuinely stalled action. Optional manager offers are followed up only when management marks **Tenant response needed**.
 
@@ -64,29 +64,42 @@ Save YES once. Expecting to be home does not cancel an explicit grant.
 - “No” or a later revocation overrides an earlier grant for that repair. Cancel an unsent initial dispatch or send a brief access correction if maintenance was already notified.
 - A yes to a scheduling question or an unrelated question is not entry consent. Permission from another repair is not consent for this one.
 
+Keep tenant instructions brief and practical. Give essential safety guidance once, and avoid repeating it or asking whether the tenant completed a step unless new information makes that necessary. Never delay emergency escalation for a tenant response.
+
 Ask again only when the actual meaning is unresolved, contradictory or newly restricted. Ordinary requests remain held from maintenance until permission is granted or an attended visit is confirmed through management. Emergency routing remains immediate.
 
-## 4. Maintenance work-order template
+## 4. Maintenance messages and priority
 
-Send one compact request when ready. Combine new details into an unsent work order; send a brief material update after delivery rather than repeating the entire request.
+Use the priority examples in section 12 as proposed labels for review. They describe the intended behavior from the December simulation. Verify current code and policy before implementing a ranking system.
+
+For ordinary requests with unattended entry authorized, send one compact work order when ready. Combine new details into an unsent order; after delivery send only material changes.
 
 ```text
-New maintenance request #[JOB] from [TENANT] at [PROPERTY / UNIT].
-Requesting maintenance repair for: [SHORT FACTUAL REPAIR SUMMARY].
-Permission to enter while nobody is home: YES
-Access notes: [ACTUAL PET / ACCESS PRECAUTIONS, IF ANY]
-Potential schedule times based on your schedule:
-1. [EARLIEST VALID DATE, TIME AND TIME ZONE]
-2. [NEXT VALID DATE, TIME AND TIME ZONE]
-3. [NEXT VALID DATE, TIME AND TIME ZONE]
-Please select 1, 2 or 3, or send another exact visit time.
+New request #[JOB] — [TENANT], [PROPERTY / UNIT]
+Issue: [SHORT FACTUAL SUMMARY]
+Entry while away: Authorized
+Access notes: [ONLY RELEVANT RESTRICTIONS, IF ANY]
+Available times from the maintenance calendar:
+1. [VALID DATE, TIME, TIME ZONE]
+2. [VALID DATE, TIME, TIME ZONE]
+3. [VALID DATE, TIME, TIME ZONE]
+Reply 1, 2 or 3, or provide another exact time.
 ```
 
-Use real, current openings; never fabricate slots to fill the template. If openings are unavailable, request scheduling information. A vague yes to several times is not a selection.
+Use current real openings and show fewer if fewer exist. If the calendar is unavailable, ask for availability. Never fabricate slots. A vague yes to several times is not a selection.
 
-For an attended booking, say that the tenant must be home and that unattended entry is not granted. For an emergency, unknown entry may be shown as TBD without delaying escalation. The older idea of sending an ordinary initial request with TBD permission was superseded by the dispatch gate.
+When the tenant wants to be home, ask for their availability once. Coordinate matching options through management. A scheduling inquiry can collect staff availability; hold the ordinary work order until the attended visit is confirmed. State that the tenant must be home and unattended entry is not authorized.
 
-If only inspection was approved, add **Scope: inspection only; work requires separate manager approval.** Do not include private management notes or the full tenant conversation in the maintenance packet.
+For an urgent issue, ask maintenance directly when they can arrive as soon as possible. Do not offer a routine list of slots. For an emergency, alert maintenance and management immediately using the existing escalation path, even when entry permission or the shutoff location is unknown. Send a brief material update if conditions change.
+
+```text
+[URGENT or EMERGENCY] — [TENANT], [PROPERTY / UNIT], #[JOB]
+Issue: [FACTUAL SUMMARY AND CURRENT RISK]
+Access: [KNOWN PERMISSION OR UNKNOWN]
+When can you arrive? Please reply with your ETA.
+```
+
+If only inspection was approved, add **Scope: inspection only; work requires separate manager approval.** Keep private management notes and full tenant conversations out of the maintenance message.
 
 ## 5. Management review and exact replies
 
@@ -120,7 +133,7 @@ After “I understand; I'll let you know if we can afford it,” acknowledge and
 
 - Retain the correct request until it is scheduled and resolved. Retrieve saved state after restarts, deployments and new messages.
 - For permitted unattended entry, maintenance can choose a current recorded opening or provide an exact time. Save the confirmed visit and notify the tenant through the existing workflow.
-- If the tenant needs to be home, management coordinates access. Use the established approved-options flow and obtain the tenant's agreement to the exact offered date/time.
+- If the tenant needs to be home, collect their preferred window, coordinate with management and check the staff calendar. For routine visits, offer up to three matching options for staff to choose using 1, 2 or 3. Ask the tenant to confirm the exact selected time before booking. For urgent cases, coordinate the earliest feasible time directly with maintenance and the tenant.
 - Distinguish an entry yes from appointment agreement. Match a choice to the current proposal; reject expired, replaced or conflicting options.
 - Use the account's time zone. Clarify “this evening at 2 PM” once; a correction such as “2 PM today” stays attached to the same repair.
 - A status question reads the saved appointment; it must not quietly reschedule it or resend the initial work order.
@@ -187,6 +200,9 @@ These are patterns, with placeholders for verified facts. Use the existing emerg
 10. **Mixed thanks and new information:** capture the fault update or separate new repair instead of treating the whole message as a farewell.
 11. **Notes:** adding one sends no text; source/author stay correct; saving an older note cannot erase a newer draft; edits preserve concurrent history.
 12. **Stalled request:** correct recipient, working hours, interval and two-reminder cap; real replies cancel obsolete queued prompts; closed/future scheduled jobs stay quiet.
+13. **No heat in cold weather:** flag urgent and ask maintenance for their earliest arrival. Relay the actual ETA to the tenant.
+14. **Uncontrolled water with possible wall leakage:** alert maintenance and management immediately. Give brief safe shutoff guidance once; if the tenant cannot find it, relay that update and let maintenance handle it.
+15. **Attended toilet repair:** collect the tenant's morning preference, let staff select a matching numbered option, then obtain the tenant's confirmation before booking.
 
 Historical request #1013 was a completion test, not a fresh task to replay. Read live records before acting on any example. The last recorded workflow release passed **513 bot tests and 31 Property HQ tests**; these counts describe that release, not a new test run performed by this guide.
 
@@ -207,3 +223,17 @@ In PropertyHQ-Bot:
 In PropertyHQ: SQL migrations enforce the durable workflow; request list/detail components display notes and waiting state. Read the current code and migration history before making changes. Preserve the successful tenant/maintenance flow, keep examples fictional during local replay, and verify the user's current authorization before external actions in a new thread.
 
 Source baseline checked for this guide: PropertyHQ-Bot `25382a9`; the notes/reminder functionality in PropertyHQ `98c37f2` remains in its later security-update checkout. Main references: `docs/AGENT_HQ.md`, `docs/ARCHITECTURE.md`, `docs/MAINTENANCE_DISPATCH_RESULTS.md`, `docs/TENANT_CLOSING_RESULTS.md`, and `docs/REQUEST_FOLLOWUP_RESULTS.md`. This document adds reusable context; it makes no runtime or live-data changes.
+
+
+## 12. Priority examples for future review
+
+These labels are a proposed training and review set. The December 16 simulation did not change the live priority logic or train the model. Collect new examples with the reported facts, expected label, rationale, next action and reviewer feedback. Review them before changing production rules.
+
+| Label | Example | Expected action |
+| --- | --- | --- |
+| Normal | Draft around a front door, no other hazard reported | Collect access permission and coordinate a routine visit. |
+| Needs attention | Toilet runs continuously and flushes weakly, no overflow or external leak | Arrange a suitable visit with the tenant if needed; water waste merits attention. |
+| Urgent | Heating blows cool air during cold weather, or cooling is out during dangerous heat | Ask maintenance for earliest arrival directly and update the tenant with the confirmed ETA. Assess conditions for additional safety escalation. |
+| Emergency | Spigot will not shut off, water sprays behind it and may enter the wall | Immediately alert maintenance and management. Offer brief safe shutoff guidance and relay material updates without repeated questions. |
+
+Priority depends on current conditions, vulnerable occupants and hazards. Escalate immediately for suspected gas, fire, electrical danger or uncontrolled flooding using the established safety workflow. A label is a proposed assessment until the application and authorized staff validate the policy.
