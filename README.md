@@ -39,7 +39,64 @@ The triage engine is intentionally deterministic. AI-assisted classification can
 - `POST /api/twilio/voice` - Twilio Voice webhook ("A call comes in")
 - `POST /api/agentphone/webhook` - alternate AgentPhone webhook receiver
 - `POST /api/inkbox/imessage` - Inkbox iMessage webhook receiver (triage reply as JSON)
+- `POST /api/skipcalls/webhook` - SkipCalls AI receptionist webhook receiver (calls, texts, bookings)
+- `GET`/`POST /api/skipcalls/lookup` - optional read-only mid-call tenant/open-request lookup for a SkipCalls Agent Function
 - `GET /api/health` - health/configuration check
+
+## SkipCalls AI receptionist (test branch)
+
+SkipCalls answers the phone with an AI receptionist and can POST a webhook after each call. `POST /api/skipcalls/webhook` turns those events into Property HQ maintenance requests through the same `recordInbound` intake the Twilio handlers use (tenant match by phone, job number, maintenance/manager alerts).
+
+### Environment variables
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `SKIPCALLS_WEBHOOK_SECRET` | yes | Verifies each delivery. Use the webhook's signing secret, or a long random value sent by SkipCalls as the custom header `X-SkipCalls-Secret`. Missing -> `503`. |
+| `SKIPCALLS_TRIAGE_NUMBER` | recommended | The Property HQ `triage_settings.twilio_number` to file SkipCalls calls under. Defaults to the SkipCalls number that was called, then `TWILIO_NUMBER`. If no `triage_settings` row matches, the event is acknowledged but not filed. |
+| `SKIPCALLS_AGENT_ID` | no | Only accept events from this receptionist (`agent.id`). |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | yes, to file requests | Same Property HQ database as the Twilio intake. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | only for alerts | Maintenance/manager alert texts are still sent through Twilio. Without them the request is still filed, and the alert is logged as not sent. |
+
+### Verification
+
+SkipCalls signs dashboard webhooks with an HMAC-SHA256 of the raw JSON body, hex encoded. The developer docs call the header `X-Webhook-Signature`; the Make.com page calls it `X-SkipCalls-Signature`. Both are accepted (with an optional `sha256=` prefix). If no signature header is present, the endpoint accepts `X-SkipCalls-Secret: <secret>` or `Authorization: Bearer <secret>`. A present but wrong signature is always rejected (`401`).
+
+### Events and fields used
+
+| Event | Filed as | Fields mapped |
+| --- | --- | --- |
+| `INCOMING_CALL_COMPLETED` | call (`channel`/`source` = `voice`) | caller `phoneNumber.fromNumber` (fallback `contact.phoneNumber`); called number `phoneNumber.toNumber`; id `incomingCall.id` (stored as `skipcalls-call-<id>` for duplicate detection); message = caller turns of `transcript[]` (`from` = `user`) + `summary.full` + `dataCollectionResults[]` (`description`/`field` and `value.value`). Calls with `incomingCall.abandoned` = true and no caller speech are ignored. |
+| `SMS_RECEIVED` | text (`sms`) | `smsMessage.content`, `smsMessage.id`, `smsMessage.direction` (only `INBOUND`), `phoneNumber.fromNumber` / `toNumber`. |
+| `APPOINTMENT_BOOKED` | call (`voice`), attaches to the tenant's open request from the last 24 h when there is one | `appointment.id`, `appointment.guestPhone` (fallbacks `sourceCall.phoneNumber`, `contact.phoneNumber`), `appointment.startTime` + `appointment.timezone`, `appointment.title`, `appointment.description`, `sourceCall.summary`. |
+
+Other events are acknowledged with `200` and `filed: false`. If a delivery has `"test": true`, it is acknowledged and not filed.
+
+Response: `{ received, event, filed, duplicate, jobNumber, isNewRequest, tenantMatched, severity, category, verification }`.
+
+### SkipCalls setup (needs the account owner's approval)
+
+1. Deploy this branch and set `SKIPCALLS_WEBHOOK_SECRET` (and `SKIPCALLS_TRIAGE_NUMBER`) on that deployment, then redeploy.
+2. In SkipCalls, open Integrations -> Webhooks (https://app.skipcalls.com/integration?tab=webhooks) and add a webhook named e.g. "PropertyHQ-Bot (test)".
+3. URL: `https://<branch-preview-or-deployment>/api/skipcalls/webhook`.
+4. Events: `INCOMING_CALL_COMPLETED`, plus `SMS_RECEIVED` and `APPOINTMENT_BOOKED` if wanted. Limit it to receptionist Ash if offered.
+5. Set a signing secret on the webhook (same value as `SKIPCALLS_WEBHOOK_SECRET`), or add custom header `X-SkipCalls-Secret`.
+6. If the preview deployment is protected by Vercel Authentication, SkipCalls cannot reach it; use a protection-bypass or an unprotected deployment.
+
+### Testing
+
+1. `npm test` (includes `test/skipcalls.test.js`).
+2. Locally, with the secret set:
+   ```
+   BODY='{"event":"INCOMING_CALL_COMPLETED","incomingCall":{"id":"local-test-1","abandoned":false},"phoneNumber":{"fromNumber":"+13175551234","toNumber":"+19064777234"},"transcript":[{"from":"user","text":"My kitchen sink is leaking"}],"summary":{"full":"Caller reported a leaking kitchen sink."}}'
+   SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SKIPCALLS_WEBHOOK_SECRET" | awk '{print $2}')
+   curl -i -X POST http://localhost:3000/api/skipcalls/webhook -H 'Content-Type: application/json' -H "X-Webhook-Signature: $SIG" --data "$BODY"
+   ```
+   Expect `200` with `filed: true` when Supabase and the triage number are configured. Changing one character of `SIG` must return `401`.
+3. Use SkipCalls' own webhook **Test** button, then place a real call to the SkipCalls number, describe a maintenance problem, and hang up. Check Property HQ for the new request and the response/logs for `filed: true`.
+
+### Optional mid-call lookup
+
+`GET /api/skipcalls/lookup?phone=+1...` or `POST` JSON `{ "phone": "+1..." }`, authenticated with `X-SkipCalls-Secret` or `Authorization: Bearer <SKIPCALLS_WEBHOOK_SECRET>`. Read-only: returns `{ known, tenantFirstName, property, openRequests[] }` for the tenant with that phone. It is not registered in SkipCalls. To use it, create a SkipCalls Agent Function (HTTP tool, PRO plan) that calls it with the caller's number.
 
 ## Twilio setup
 

@@ -20,6 +20,7 @@ export default function handler(req, res) {
     modelName: process.env.COORDINATOR_MODEL || 'gpt-4.1-mini',
     modelKeyConfigured: Boolean(String(process.env.OPENAI_API_KEY || '').replace(/\s+/g,'')),
     agentPhoneWebhookConfigured: Boolean(process.env.AGENTPHONE_WEBHOOK_SECRET),
-    inkboxWebhookConfigured: Boolean(process.env.INKBOX_WEBHOOK_SECRET)
+    inkboxWebhookConfigured: Boolean(process.env.INKBOX_WEBHOOK_SECRET),
+    skipcallsWebhookConfigured: Boolean(process.env.SKIPCALLS_WEBHOOK_SECRET)
   });
 }
